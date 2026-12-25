@@ -11,6 +11,8 @@
 
 This project implements a **RISC-V VeeR EL2 (RV32IMC) based SoC** for autonomous hardware packet buffering and CRC-32 data integrity verification. It separates the **high-throughput AXI-Stream packet datapath** from the **CPU AXI4 control/status path**, enabling the processor to configure peripherals, track packet/error telemetry, handle vectored interrupts, and report results over UART.
 
+> **Open-Source Processor Attribution:** This SoC uses the open-source **RISC-V VeeR EL2 (RV32IMC)** processor core from **Western Digital / CHIPS Alliance** ([`chipsalliance/Cores-VeeR-EL2`](https://github.com/chipsalliance/Cores-VeeR-EL2)). The processor core itself was **not created as part of this project**; it was integrated with custom width-adaptation wrappers, AXI4 interconnect, packet-buffering datapath IPs, firmware, and UVM verification.
+
 ![SoC Architecture Block Diagram](docs/diagrams/soc_architecture_block_diagram.png)
 
 ---
