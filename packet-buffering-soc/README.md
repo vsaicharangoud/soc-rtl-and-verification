@@ -11,7 +11,9 @@
 
 This project implements a **RISC-V VeeR EL2 (RV32IMC) based SoC** for autonomous hardware packet buffering and CRC-32 data integrity verification. It separates the **high-throughput AXI-Stream packet datapath** from the **CPU AXI4 control/status path**, enabling the processor to configure peripherals, track packet/error telemetry, handle vectored interrupts, and report results over UART.
 
-> **Open-Source Processor Attribution:** This SoC uses the open-source **RISC-V VeeR EL2 (RV32IMC)** processor core from **Western Digital / CHIPS Alliance** ([`chipsalliance/Cores-VeeR-EL2`](https://github.com/chipsalliance/Cores-VeeR-EL2)). The processor core itself was **not created as part of this project**; it was integrated with custom width-adaptation wrappers, AXI4 interconnect, packet-buffering datapath IPs, firmware, and UVM verification.
+> **Contribution & Attribution Note:**
+> - **Reused Open-Source Processor:** This SoC uses the open-source **RISC-V VeeR EL2 (RV32IMC)** processor core from **Western Digital / CHIPS Alliance** ([`chipsalliance/Cores-VeeR-EL2`](https://github.com/chipsalliance/Cores-VeeR-EL2)). The processor core itself was **not created as part of this project** — it was reused and integrated.
+> - **Main Project IPs & Integration:** All custom hardware IPs, bridges, and verification components developed for this main project — Packet FIFO (`packet_fifo_top`), CRC-32 Integrity Engine (`crc_top`), Packet Counter (`packet_counter_axi`), Packet Source (`packet_source`), GPIO (`gpio_top`), Timer/PWM (`timer_top`), AXI RAM (`axi_ram`), AXI4-to-AXI4-Lite adapters, IFU/LSU 64-to-32 width wrappers, SoC integration (`soc_top`), bare-metal firmware, and UVM verification — were **designed, implemented, and verified** as part of this Honours work.
 
 ![SoC Architecture Block Diagram](docs/diagrams/soc_architecture_block_diagram.png)
 

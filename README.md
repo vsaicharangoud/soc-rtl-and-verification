@@ -14,6 +14,7 @@ The primary focus of this repository is [`packet-buffering-soc/`](packet-bufferi
 
 ### Key Highlights
 - **Processor:** Integrates the open-source **CHIPS Alliance VeeR EL2** (RV32IMC) core with custom 64-to-32 AXI4 IFU and LSU width adapters. *(Note: the VeeR EL2 core itself is an open-source third-party processor by Western Digital / CHIPS Alliance — it was reused and integrated into this SoC, not designed from scratch. See [`third_party/`](third_party/).)*
+- **Author's Design Scope:** All custom datapath and peripheral IPs in the main project (`packet-buffering-soc/`) — including the Async Packet FIFO with CDC diagnostics, CRC-32 integrity engine, Packet Counter, Packet Source, GPIO, Timer/PWM, AXI RAM, AXI4-to-AXI4-Lite bridges, IFU/LSU wrappers, SoC integration, firmware, and UVM verification — were designed, implemented, and verified as part of this Honours project.
 - **Interconnect:** 3-Master × 8-Slave AMBA **AXI4** 32-bit crossbar (`axi_interconnect_wrap_3x8`) with round-robin arbitration.
 - **Autonomous Packet Datapath:** External AXI-Stream → **Dual-Clock Async Packet FIFO** (Gray-code CDC + fault diagnostics) → **CRC-32 Integrity Engine** → **Hardware Packet Statistics Counter**.
 - **Peripherals:** 64 KB Instruction RAM, 64 KB Data RAM, UART 16550 (AXI4-Lite), 32-bit Timer/PWM, 32-bit Bidirectional GPIO, Packet FIFO CSRs, CRC-32 CSRs, and Packet Counter CSRs.
@@ -60,7 +61,7 @@ See [`packet-buffering-soc/README.md`](packet-buffering-soc/README.md) for the m
 
 ## Additional Works & IP Index
 
-See [`ip-cores/README.md`](ip-cores/README.md) for details, status, and upstream attribution for each standalone IP core.
+For the additional Honours Lab IP cores provided under [`ip-cores/`](ip-cores/), the work focused on **testing, functional verification, and integrating them together with a RISC-V processor as an SoC** (while `async-fifo-cdc-fault-detection/` is a standalone CDC FIFO design). See [`ip-cores/README.md`](ip-cores/README.md) for details, scope, and attribution.
 
 | Category | Module | Location |
 |:---|:---|:---|
