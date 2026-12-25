@@ -1,0 +1,71 @@
+# Synopsys VCS / Verdi simulation artifacts
+csrc/
+simv
+simv_*
+simv*.daidir/
+*.daidir/
+verdiLog/
+AN.DB/
+DVEfiles/
+urgReport/
+INCA_libs/
+work.lib*/
+ucli.key
+vc_hdrs.h
+license_test_simv
+novas.*
+verdi_config_file
+*.fsdb
+*.vcd
+*.vpd
+*.wlf
+*.dump
+*.sdb
+*.shm/
+*.cmd
+*.session
++libext+*
+
+# Logs & temporary files
+*.log
+*.key
+*.bak
+*.tmp
+*.swp
+*~
+.~lock.*
+vim_session.vim
+Thumbs.db
+.DS_Store
+
+# Vivado / Quartus / EDA build outputs
+*.jou
+*.str
+*.wdb
+vivado*.log
+vivado*.jou
+*.xpr
+.cache/
+.hw/
+.ip_user_files/
+.sim/
+.gen/
+
+# Firmware / C build outputs
+*.o
+*.a
+*.so
+*.elf
+*.bin
+*.out
+*.map
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Draft / backup docs
+docs/scratch/
+*_backup*.docx
+*_pre_*.docx

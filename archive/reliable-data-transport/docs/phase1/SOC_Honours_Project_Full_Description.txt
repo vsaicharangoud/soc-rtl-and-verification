@@ -1,0 +1,201 @@
+SOC HONOURS PROJECT — FULL PROJECT DESCRIPTION
+For Antigravity AI / Kiro AI
+Purpose: Provide project context before asking the AI to inspect, plan, implement, or modify the codebase.
+
+1. PROJECT OVERVIEW
+We are developing a multi-IP System-on-Chip (SoC) as part of an ECE honours project. The SoC is built around the VeeR EL2 RISC-V CPU and is intended to integrate IP blocks developed by a team of five engineers into one coherent, address-mapped system.
+
+Each team member is developing approximately three to four IP blocks. Some IPs may be duplicates across team members, while others are unique. The task is not simply to connect modules: we must examine interfaces, clocks, resets, address maps, register maps, interrupt signals, data widths, and dependencies, then integrate them through a suitable interconnect and wrappers/adapters where necessary.
+
+The current work focuses on system-level architecture and integration planning: establishing a common memory map, deciding how IPs connect, defining packet/data paths, identifying duplicate IPs, and preparing the design for implementation and verification.
+
+Important: Do not assume every block shown in an architectural diagram is already implemented or integrated. Inspect the repository and RTL to determine the actual implementation status before making changes.
+
+2. MAIN PROJECT GOALS
+1. Integrate the VeeR EL2 RISC-V CPU and selected IP blocks into one SoC.
+2. Create a clear, non-overlapping, scalable memory map for memories and memory-mapped peripherals.
+3. Connect CPU, memories, DMA, and peripherals using the intended AXI-based interconnect, after verifying each IP's actual interface.
+4. Identify duplicate IPs across the five team members and choose one canonical implementation for each function.
+5. Use wrappers, bridges, or protocol adapters where IP interfaces differ.
+6. Define clock/reset architecture and clock-domain crossings (CDC) wherever different clock domains actually exist.
+7. Define interrupt routing and priority handling for peripheral events.
+8. Develop and verify the packet reception, integrity-checking, counting, and storage path.
+9. Keep the architecture maintainable and expandable, with reserved address space and documentation.
+10. Establish a reproducible simulation, lint, and verification flow.
+
+3. PROCESSOR AND SYSTEM ARCHITECTURE
+Processor: VeeR EL2 RISC-V CPU.
+Interconnect: intended AXI-based interconnect with address decoding.
+The CPU is an AXI initiator/master where appropriate; memories and peripherals are generally AXI targets/slaves. Confirm the exact AXI interfaces, AXI versions, data widths, ID widths, burst support, and outstanding-transaction behavior in the actual RTL.
+Do not connect incompatible interfaces directly. Identify required AXI bridges, width converters, protocol converters, register adapters, or wrappers.
+
+The architecture may include:
+- VeeR EL2 CPU
+- Instruction memory (IMEM) and data memory (DMEM)
+- AXI interconnect / address decoder
+- Memory-mapped peripherals and specialized IPs
+- DMA data path, if supported by the actual DMA IP
+- Interrupt controller and interrupt connections
+- Clock/reset distribution and CDC logic where required
+
+4. CURRENT PLANNED MEMORY MAP
+Treat this as the current planned system memory map, but verify it against the latest workbook and RTL before changing it. Address ranges are byte-addressed and inclusive.
+
+Region                         Start Address    End Address      Size
+Instruction Memory (IMEM)      0x0000_0000      0x0000_FFFF      64 KB
+Data Memory (DMEM)             0x0001_0000      0x0002_FFFF      128 KB
+UART                           0x0003_0000      0x0003_0FFF      4 KB
+Reserved/future peripherals    0x0003_1000      0x0004_FFFF      Reserved gap
+Timer                          0x0005_0000      0x0005_0FFF      4 KB
+GPIO                           0x0006_0000      0x0006_0FFF      4 KB
+Packet FIFO                    0x0007_0000      0x0007_0FFF      4 KB
+Packet Counter                 0x0008_0000      0x0008_0FFF      4 KB
+Enhanced Timer                 0x0009_0000      0x0009_0FFF      4 KB
+CRC                            0x000A_0000      0x000A_0FFF      4 KB
+DMA                            0x000B_0000      0x000B_FFFF      64 KB
+Interrupt Controller           0x000C_0000      0x000C_0FFF      4 KB
+RLE                            0x000D_0000      0x000D_0FFF      4 KB
+SPI                            0x000E_0000      0x000E_0FFF      4 KB
+I2C                            0x000F_0000      0x000F_0FFF      4 KB
+AES                            0x0010_0000      0x0010_0FFF      4 KB
+PWM                            0x0011_0000      0x0011_0FFF      4 KB
+Future expansion               0x0012_0000      0x001F_FFFF      896 KB
+
+Potential VeeR internal regions (separate from external SoC map, depending on core configuration):
+- DCCM: 0xF004_0000–0xF004_FFFF (64 KB)
+- ICCM: 0xEE00_0000–0xEE00_FFFF (64 KB)
+- PIC:  0xF00C_0000–0xF00C_7FFF (32 KB)
+
+Critical checks:
+- IMEM is planned at 0x0000_0000, while a prior workbook note indicated a VeeR reset vector of 0x8000_0000 (overridable). Resolve this by configuring the reset vector or implementing intentional address remapping. Do not assume it works automatically.
+- Keep VeeR internal ICCM/DCCM/PIC regions distinct from external SoC peripherals unless the core configuration explicitly says otherwise.
+- Document the 0x0003_1000–0x0004_FFFF gap as reserved if retained.
+- A 4 KB peripheral allocation does not mean the peripheral physically contains 4 KB of registers.
+- The DMA range may represent CPU-visible control/status registers. Do not confuse this with the DMA engine's separate AXI master/data-transfer interface.
+
+5. IP INVENTORY AND FUNCTIONS
+Current planned IP set:
+General/system IPs: Instruction Memory, Data Memory, UART, Timer, GPIO.
+Specialized IPs: FIFO, Packet Counter, Enhanced Timer, CRC Generator/Checker (confirm whether separate blocks or modes of one IP), DMA, Interrupt Controller, RLE (Run-Length Encoding), SPI, I2C, AES, PWM.
+
+Confirm the exact inventory and ownership against all five team members' source lists and the repository. Some functions may be duplicated. Create a table with IP/function, owner, source folder, interface/protocol, clock/reset, data/address width, register-map base/offsets, duplicate status, canonical implementation, verification status, and integration status.
+
+Do not delete or replace duplicates until their behavior, interfaces, dependencies, licensing, and verification status have been compared.
+
+6. PACKET RECEPTION AND DATA-INTEGRITY FLOW
+The planned application is a packet-based data transport path, suitable as an example for industrial monitoring or automotive/embedded communication.
+
+Transmitter:
+1. An external sensor/device produces a measurement or payload.
+2. If the sensor is analog, an ADC converts the analog measurement to digital data. If the source already provides digital data, an ADC may not be needed.
+3. Packet formation creates a header and payload.
+4. A CRC Generator calculates a cyclic redundancy check over agreed packet fields and appends it.
+5. The packet is sent to the SoC through SPI, UART, or I2C, depending on the actual source and receiver interface.
+
+Receiver:
+1. The SPI/UART/I2C communication IP receives serial data and makes it available to the internal path.
+2. A FIFO temporarily buffers incoming data and preserves the order in which entries are written and read. It handles short-term differences between arrival and processing rates.
+3. The CRC Checker recalculates the CRC using the same algorithm, polynomial, initialization, reflection, and final-XOR conventions as the transmitter.
+4. The calculated CRC is compared with the received CRC.
+5. If CRC matches, the packet is valid and forwarded for processing.
+6. If CRC mismatches, the packet is invalid and is discarded or flagged. An error counter may be incremented; define the exact recovery behavior.
+7. The Packet Counter increments only on the defined successful-reception event. The intended policy is to count CRC-valid packets, not raw bytes or invalid packets. A separate error-packet counter may also be maintained.
+8. DMA can transfer accepted payload/data from a source buffer or FIFO to DMEM without requiring the CPU to copy every word. Confirm the actual DMA's interfaces and transfer model.
+9. VeeR EL2 reads stored data, processes it, and configures/monitors peripherals through memory-mapped registers.
+10. FIFO status, CRC status, packet count, error count, and DMA status may be exposed through registers where supported.
+
+Questions that must be specified:
+- Does FIFO store raw bytes, words, or complete packets? Define width, depth, framing, and end-of-packet representation.
+- Is CRC checked over a complete packet, stream, or each word? Define packet boundaries and CRC coverage.
+- Current intended architecture places hardware CRC checking before accepted data is forwarded.
+- Define whether DMA transfers payload only or header/payload/CRC.
+- Define precisely what Packet Counter counts and avoid double-counting during stalls/retries.
+- Use a synchronous FIFO if both sides truly share a clock. Use an asynchronous FIFO or suitable CDC bridge if write and read sides use genuinely different clocks. Different baud rates alone do not imply different clock domains.
+- If CRC Generator is external, document it as transmitter-side logic outside the SoC. If implemented inside the SoC, document that role separately. Both sides must use matching CRC settings.
+
+7. INTERRUPT ARCHITECTURE
+The planned design includes an external/peripheral Interrupt Controller. Potential sources include UART events/errors, SPI/I2C events, timer events, DMA completion/errors, CRC mismatch, FIFO overflow/underflow, GPIO, and other supported events.
+
+The controller should collect supported requests, apply the intended priority/masking policy, and signal the CPU using the mechanism supported by the VeeR EL2 configuration.
+- Inspect actual VeeR interrupt ports/configuration.
+- Confirm how its internal PIC interacts with external interrupt inputs.
+- Verify signal widths, polarity, synchronisation, priority, and protocol.
+- Define enable, pending, clear, mask, and priority registers as appropriate.
+- Ensure status can be cleared correctly and events are not lost.
+- Synchronize interrupt signals crossing clock domains when required.
+- Document source-to-controller-to-CPU routing.
+
+8. CLOCK, RESET, CDC, AND INTERFACE COMPATIBILITY
+Inspect every module's actual clock and reset ports and create a clock/reset matrix listing IP, clock(s), reset(s)/polarity, frequency if documented, clock domain, reset synchronisation, and CDC needs.
+
+Rules:
+- IPs in one SoC can use different frequencies, but do not have to.
+- Blocks sharing the same clock signal can run at different effective rates through clock enables/dividers without a CDC.
+- Truly asynchronous clock domains require appropriate CDC handling for data, control, and status.
+- Do not pass a multi-bit bus through independent two-flop synchronizers; use an asynchronous FIFO, handshake, or suitable CDC bridge.
+- Do not add an asynchronous FIFO unless clock analysis requires it.
+- For a 64-bit CPU AXI interface connected to a 32-bit interconnect/peripheral, verify or implement a proper width converter. Handle alignment, size signals, write strobes, read/write lane selection, IDs, bursts, and responses correctly. Do not split transactions based only on one address bit without protocol validation.
+- If only one outstanding transaction is supported initially, document and enforce it.
+- Ensure reset assertion/deassertion is safe for each clock domain.
+
+9. ADDRESS AND REGISTER MAP REQUIREMENTS
+- Maintain one authoritative memory-map document/workbook.
+- Keep address ranges non-overlapping and size calculations correct.
+- Register offsets remain relative to each assigned base address.
+- Keep the AXI address decoder consistent with the documented map.
+- Define default/error behavior for unmapped addresses.
+- Document reserved gaps.
+- Verify reset-vector and boot-memory consistency.
+- Distinguish DMA control/status registers from its data-transfer interface.
+- Avoid undocumented aliases or remapping.
+
+10. CPU / SOFTWARE INTERACTION
+The CPU should be able to configure peripheral control registers; configure DMA source, destination, length, and start/status if supported; read FIFO/CRC/packet/error status; service interrupts; read DMA-written payload from DMEM; control GPIO/PWM; and use UART or other interfaces for diagnostics.
+
+Document software-visible behavior. Do not invent register offsets or bit fields: inspect the actual RTL/specification.
+
+11. VERIFICATION PLAN
+Plan and implement tests for the actual interfaces and behavior:
+- Compile/lint selected IPs and wrappers.
+- Reset behavior and initialization.
+- AXI reads/writes to each mapped target.
+- Address decoding, unmapped-address responses, memory boundaries, and no overlaps.
+- VeeR reset vector and successful boot/fetch.
+- FIFO empty/full, ordering, simultaneous read/write, overflow/underflow, reset.
+- Good CRC packets pass; corrupted payload/header/CRC packets fail as specified.
+- Packet Counter increments once per accepted valid packet and not for invalid packets.
+- Error counter behavior.
+- DMA transfers correct data/address/length and reports completion/errors.
+- Interrupt source-to-controller-to-CPU path.
+- CDC checks for every genuinely asynchronous crossing.
+- Width-converter checks for alignment, strobes, sizes, bursts, IDs, and responses.
+- Regression tests with simultaneous activity and backpressure.
+- Assertions and functional coverage where supported.
+
+Never claim tests pass unless actually run and observed. Report blockers honestly.
+
+12. FPGA / IMPLEMENTATION CONSIDERATIONS
+Confirm target board/device and clock constraints. Determine whether memories map to block RAM or distributed memory. Check timing constraints and clock definitions. Run synthesis/implementation only after RTL and constraints are coherent. Review utilization, timing slack, and power reports when available. Do not invent numbers; distinguish synthesis estimates from post-implementation results.
+
+13. WORKING RULES FOR ANTIGRAVITY / KIRO AI
+1. First inspect repository tree, READMEs, project documents, IP source folders, RTL modules, constraints, and build/simulation scripts.
+2. Identify actual top-level module(s), current integration status, and authoritative files.
+3. Produce an assessment before broad modifications.
+4. Maintain assumptions, questions, blockers, and proposed file changes.
+5. Do not overwrite/restructure source without understanding dependencies.
+6. Do not invent ports, register offsets, addresses, clocks, reset polarity, IP behavior, or test results.
+7. Preserve naming/style unless a documented change is needed.
+8. Make incremental changes and explain each.
+9. Keep memory maps, RTL decoders, register docs, and testbenches consistent.
+10. Do not silently change the agreed memory map.
+11. A block diagram is not proof that RTL is implemented.
+12. Run available compile/lint/tests after changes and report exact commands/results. If tools are unavailable, say so.
+13. Final report should include files inspected/modified, architecture changes, tests/results, remaining risks, and next steps.
+
+Recommended first task:
+"Inspect the repository and project documentation without modifying files. Report the current implementation status of the SoC, list all IPs and their interfaces, compare them against this planned architecture and memory map, identify duplicate IPs and integration blockers, and propose a phased implementation plan. Explicitly investigate reset-vector consistency, AXI interface/width compatibility, DMA control versus data-path interfaces, interrupt routing, and clock-domain crossings."
+
+14. HIGH-LEVEL SUMMARY
+We are building a VeeR EL2 RISC-V-based SoC integrating instruction/data memories and multiple general-purpose and specialized IPs through an AXI-based interconnect. A planned packet path receives external data with CRC, buffers it in a FIFO, checks integrity, counts valid packets, and uses DMA to store accepted data in memory for CPU processing. An interrupt controller aggregates supported peripheral events and notifies the CPU. Other planned IPs include UART, SPI, I2C, timers, GPIO, PWM, AES, and RLE. The project emphasizes correct memory mapping, interface compatibility, clock/reset design, CDC, verification, documentation, and future expansion.
+
+This is the planned architecture, not a claim that every block is already integrated. Always inspect the current RTL and repository to establish implementation status.
