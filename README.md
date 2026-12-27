@@ -10,7 +10,7 @@ This repository consolidates the Honours Lab 316 work in **Digital VLSI, RTL Des
 
 The primary focus of this repository is [`packet-buffering-soc/`](packet-buffering-soc/), a **RISC-V VeeR EL2 (RV32IMC) SoC** combining an autonomous hardware packet-buffering pipeline with memory-mapped control, status monitoring, and full UVM verification.
 
-![RISC-V VeeR EL2 Based Hardware Packet Buffering and Data Integrity SoC](packet-buffering-soc/docs/diagrams/packet_buffering_block_diagram.png)
+![RISC-V VeeR EL2 Based Hardware Packet Buffering and Data Integrity SoC](packet-buffering-soc/docs/diagrams/soc_architecture_block_diagram_final.jpg)
 
 ### Key Highlights
 - **Processor:** Integrates the open-source **CHIPS Alliance VeeR EL2** (RV32IMC) core with custom 64-to-32 AXI4 IFU and LSU width adapters. *(Note: the VeeR EL2 core itself is an open-source third-party processor by Western Digital / CHIPS Alliance — it was reused and integrated into this SoC, not designed from scratch. See [`third_party/`](third_party/).)*
